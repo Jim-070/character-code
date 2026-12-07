@@ -350,9 +350,9 @@ var CONFIG={
   prefix:"XHS-",               // 完整版卡密前缀
   prefixTry:"T-",              // 体验版卡密前缀
   offTry:7,                    // 体验版老式随机码偏移：必须与 gen-codes.js 的 offTry 一致，防止体验码被拆开当完整码用
-  offDaily:3,                  // 完整版日更口令校验偏移：与 gen-codes.js 的 offDaily 一致（日更口令有独立校验位）
-  offDailyTry:5,               // 体验版日更口令校验偏移：与 gen-codes.js 的 offDailyTry 一致，与老式体验码区分开
-  dailyGrace:2                 // 日更口令有效期（天）：口令编码生成日期，生成日起 3 个日历天内有效（生成日/次日/第三天），过期自动作废；老式随机口令不受影响
+  offDaily:3,                  // 完整版周更口令校验偏移：与 gen-codes.js 的 offDaily 一致（周更口令有独立校验位）
+  offDailyTry:5,               // 体验版周更口令校验偏移：与 gen-codes.js 的 offDailyTry 一致，与老式体验码区分开
+  dailyGrace:6                 // 周更口令有效期（天）：口令编码生成日期，生成日起 7 个日历天内有效（生成日到第 7 天，每周一换码），过期自动作废；老式随机口令不受影响
 };
 /* ============ 核心测算算法（天文节气，已验证） ============ */
 var GAN=["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
@@ -693,19 +693,19 @@ function checkCode(raw){
   var seq=s.slice(0,6), chk=s.charAt(6);
   if(!new RegExp("^["+KS+"]{6}$").test(seq)) return false;
   var isTry=(o.t==="trial");
-  /* 日更口令：本体前 3 位是八进制日期码（KD 字符表，1..366 的年内第几天）。
+  /* 周更口令：本体前 3 位是八进制日期码（KD 字符表，1..366 的年内第几天）。
      完整版校验位用 offDaily、体验版用 offDailyTry，两个偏移独立，互不串档；
      只在生成日起 dailyGrace 天内放行，过期自动作废。
      老式随机口令前 3 位几乎不可能是全日期码字符（1.6% 概率），撞上时下面还有老校验兜底，不受影响。 */
   var dd=dailyDay(seq);
   if(dd>0){
     var offD=isTry?(CONFIG.offDailyTry||0):(CONFIG.offDaily||0);
-    if(chk===codeSuffix(seq,offD)) return dailyValid(dd) ? o.t : false;   /* 判定为日更口令：时效说了算，不再兜底 */
+    if(chk===codeSuffix(seq,offD)) return dailyValid(dd) ? o.t : false;   /* 判定为周更口令：时效说了算，不再兜底 */
   }
   if(chk!==codeSuffix(seq, isTry?CONFIG.offTry:0)) return false;
   return o.t;
 }
-var KD="23456789";   /* 日更口令日期码字符表：KS 的数字子集，3 位八进制覆盖 1..366 */
+var KD="23456789";   /* 周更口令日期码字符表：KS 的数字子集，3 位八进制覆盖 1..366 */
 function dailyDay(seq){
   var n=0,i,d;
   for(i=0;i<3;i++){ d=KD.indexOf(seq.charAt(i)); if(d<0) return -1; n=n*8+d; }
